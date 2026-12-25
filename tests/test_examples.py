@@ -101,5 +101,5 @@ def test_load_sales_twice_no_duplicates():
     warehouse.load_sales(conn, day, batches)                      # a retry must not duplicate anything
     with conn.cursor() as cur:
         cur.execute("SELECT count(*) FROM urbancart.sales_lines WHERE business_date = %s", (day,))
-        assert cur.fetchone()[0] == sum(len(b.rows) for b in batches.values())
+        assert cur.fetchone() == (sum(len(b.rows) for b in batches.values()),)
     conn.close()

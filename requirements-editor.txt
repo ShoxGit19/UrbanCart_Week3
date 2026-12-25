@@ -1,0 +1,8 @@
+# Python 3.12: resolve DAG imports in VS Code. Run Airflow in Docker.
+-r requirements-dev.txt
+tzdata
+pendulum==3.3.0
+apache-airflow==3.4.1
+apache-airflow-providers-standard==1.22.1
+apache-airflow-providers-postgres==7.1.2
+basedpyright

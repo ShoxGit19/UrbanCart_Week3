@@ -9,7 +9,7 @@ Tasks:   [wait_for_sales, create_tables] >> load_sales >> check_quality >> build
 Useful imports (Airflow 3):
     import pendulum
     from airflow.sdk import DAG, task, Variable
-    from airflow.exceptions import AirflowFailException
+    from airflow.sdk.exceptions import AirflowFailException
     from airflow.providers.standard.sensors.python import PythonSensor
     from airflow.providers.postgres.hooks.postgres import PostgresHook
 
@@ -23,13 +23,15 @@ from datetime import timedelta
 from pathlib import Path
 
 import pendulum
-from airflow.exceptions import AirflowFailException
 from airflow.providers.standard.sensors.python import PythonSensor
-from airflow.sdk import DAG, Variable, get_current_context, task
+from airflow.sdk import DAG, Variable, chain, get_current_context, task
+from airflow.sdk.exceptions import AirflowFailException
 
 
 def _business_date():
-    logical_date = get_current_context()["logical_date"]
+    logical_date = get_current_context().get("logical_date")
+    if logical_date is None:
+        raise AirflowFailException("Set a logical date to select the previous business day.")
     return logical_date.in_timezone("Asia/Tashkent").date() - timedelta(days=1)
 
 
@@ -130,4 +132,10 @@ with DAG(
         output = directory / f"{day.isoformat()}.json"
         output.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
-    [wait_for_sales, create_tables()] >> load_sales() >> check_quality() >> build_daily_summary() >> write_report()
+    chain(
+        [wait_for_sales, create_tables()],
+        load_sales(),
+        check_quality(),
+        build_daily_summary(),
+        write_report(),
+    )
