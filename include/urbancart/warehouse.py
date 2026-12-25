@@ -62,7 +62,47 @@ def create_tables(conn) -> None:
 def load_sales(conn, business_date: dt.date, batches: dict) -> None:
     """T5. Write sales_lines, rejects and load_audit for this business day. Safe to re-run;
     one transaction."""
-    raise NotImplementedError
+    from psycopg2.extras import execute_values
+
+    # psycopg2 commits on success and rolls back the entire day on an exception.
+    with conn, conn.cursor() as cur:
+        cur.execute("DELETE FROM urbancart.sales_lines WHERE business_date = %s", (business_date,))
+        cur.execute("DELETE FROM urbancart.rejects WHERE business_date = %s", (business_date,))
+        cur.execute("DELETE FROM urbancart.load_audit WHERE business_date = %s", (business_date,))
+
+        for store_id, batch in batches.items():
+            execute_values(
+                cur,
+                """INSERT INTO urbancart.sales_lines
+                   (business_date, store_id, receipt_id, line_no, sold_at, sku,
+                    qty, unit_price, discount, amount, payment)
+                   VALUES %s""",
+                (
+                    (business_date, store_id, row["receipt_id"], row["line_no"],
+                     row["sold_at"], row["sku"], row["qty"], row["unit_price"],
+                     row["discount"], row["amount"], row["payment"])
+                    for row in batch.rows
+                ),
+                page_size=1000,
+            )
+            execute_values(
+                cur,
+                """INSERT INTO urbancart.rejects
+                   (business_date, store_id, file_name, line_number, reason)
+                   VALUES %s""",
+                (
+                    (business_date, store_id, batch.file_name, line_number, reason)
+                    for line_number, reason in batch.rejects
+                ),
+            )
+            cur.execute(
+                """INSERT INTO urbancart.load_audit
+                   (business_date, store_id, file_name, rows_read, rows_loaded,
+                    rows_rejected, duplicates)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+                (business_date, store_id, batch.file_name, batch.rows_read,
+                 len(batch.rows), len(batch.rejects), batch.duplicates),
+            )
 
 
 def build_daily_summary(conn, business_date: dt.date) -> None:
