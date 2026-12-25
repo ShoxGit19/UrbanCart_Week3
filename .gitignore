@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+logs/
+reports/*.json
+.env
+.idea/
+.pytest_cache/
+*.zip
