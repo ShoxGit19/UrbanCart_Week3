@@ -118,6 +118,28 @@ lists the store as missing. The file is in `data/landing_late/`:
 
 That is exactly what the grader does.
 
+### Verify the pilot after catchup (PowerShell)
+
+With the default Compose settings, run the following from the project root:
+
+```powershell
+Get-Content -Raw tests/verify_pilot.py | docker compose exec -T airflow python -
+```
+
+This read-only check compares all four warehouse tables and the JSON reports with
+the parsed files currently in the landing zone. Run it before or after the late
+file exercise, once the corresponding Airflow runs have finished.
+
+Expected results for the supplied pilot:
+
+- 13 reports. The December 8 run stops at `check_quality` because S08 rejected
+  177 of 505 rows on December 7. Its source rows remain available for investigation.
+- The December 11 run initially loads 8,614 lines from 11 stores. After copying
+  S10 from `landing_late` and clearing the run, it loads 9,179 lines from 12 stores.
+  Only the original file in `landing_late` is tracked by Git.
+- Clearing the December 10 run leaves the December 9 report unchanged:
+  9,535 loaded lines and 749,245,665.22 UZS net.
+
 ### Useful commands
 
 ```bash

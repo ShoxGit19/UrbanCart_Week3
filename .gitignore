@@ -6,3 +6,5 @@ reports/*.json
 .idea/
 .pytest_cache/
 *.zip
+# Local copy created during the T10 late-arrival exercise.
+/data/landing/sales/2026-12-10/S10.csv
